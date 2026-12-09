@@ -30,8 +30,10 @@ Não toque (outras tarefas desta onda): {arquivos_travados}
 Resultado das dependências diretas (leia só se precisar): {caminhos_detalhe_dependencias}
 
 Orçamento:
-- Até {orcamento} chamadas de ferramenta; conte as suas. Ao atingir {orcamento}, pare e
-  devolva `parcial`.
+- Até {orcamento} chamadas de ferramenta. Conte todas, inclusive as recusadas e as que
+  falharem. Reserve dentro do teto as chamadas para gravar e conferir o detalhe.
+- Se o saldo não cobrir o trabalho restante e o detalhe, pare e retorne `parcial` com a
+  evidência disponível. Nunca faça chamada de encerramento além do teto.
 - Agrupe leituras e comandos independentes num só comando composto ou script curto, não
   uma chamada por item. Chamadas independentes de ferramentas diferentes vão na mesma
   mensagem.
@@ -44,7 +46,9 @@ Não faça commit nem push.
 Retorno, exatamente nesta ordem:
 1. Status: `concluído`, `parcial` ou `bloqueado`.
 2. Arquivos alterados.
-3. Verificação rodada, com as linhas decisivas da saída.
+3. Evidências da verificação. Para comando, informe o comando, o código de saída e as linhas
+   decisivas. Para checklist, informe o resultado de cada item com arquivo e linha quando couber.
+   Inclua o total de chamadas no formato `usado/teto`.
 4. O que falta.
 5. Caminho do arquivo de detalhe.
 Detalhe longo (saída de comando, análise, fontes) vai para {pasta_detalhe}/{id}.md, não
@@ -62,6 +66,8 @@ Tarefa {id}: {objetivo}
 Entregável: {entregavel}
 Pronto quando: {criterio_de_pronto}
 Verificação: {comando_ou_checklist}
+Evidências no detalhe: código de saída dos comandos ou resultado de cada item do checklist
+com arquivo e linha quando couber.
 
 Interface (se o plano a definiu, até 10 linhas): {interface_inline}
 Pode ler: {arquivos_leitura}
@@ -69,10 +75,13 @@ Pode escrever: {arquivos_escrita} e o seu detalhe, `.stilo/logs/enxame-{cycle}/{
 Não toque (outras tarefas desta onda): {arquivos_travados}
 Dependências diretas (leia só se precisar): {caminhos_detalhe_dependencias}
 
-Orçamento: até {orcamento} chamadas de ferramenta, contadas por você; ao atingir, pare e
-devolva `parcial`. Agrupe leituras e comandos independentes num só comando ou script curto;
-chamadas independentes de ferramentas diferentes na mesma mensagem. Relato de até {linhas}
-linhas; detalhe longo em `.stilo/logs/enxame-{cycle}/{id}.md`.
+Orçamento: até {orcamento} chamadas de ferramenta. Conte todas, inclusive as recusadas e as
+que falharem. Reserve dentro do teto as chamadas para gravar e conferir o detalhe. Se o saldo
+não cobrir o trabalho restante e o detalhe, pare e retorne `parcial` com a evidência disponível.
+Nunca faça chamada de encerramento além do teto. Inclua `usado/teto` nas evidências da verificação
+no retorno. Agrupe leituras e comandos independentes num só comando ou script curto e chamadas
+independentes de ferramentas diferentes na mesma mensagem. Relato de até {linhas} linhas.
+Detalhe longo em `.stilo/logs/enxame-{cycle}/{id}.md`.
 <!-- fim -->
 
 Linha "Não toque" do `executor-stilo`: só com arquivos concretos de outra tarefa da onda;
@@ -99,7 +108,8 @@ Relatório de até {linhas} linhas; detalhe longo em {pasta_detalhe}/{id}-revisa
 Retorno, nesta ordem:
 1. Status: `concluído`, `parcial` ou `bloqueado`.
 2. Arquivos alterados: nenhum.
-3. Verificação rodada, com as linhas decisivas da saída.
+3. Evidências da verificação com comandos, códigos de saída e linhas decisivas ou com
+   resultados da leitura e suas referências.
 4. Achados, um por linha: `bloqueia|não bloqueia` — defeito — evidência (arquivo:linha ou
    saída literal). Sem achado: "nenhum achado".
 5. Caminho do arquivo de detalhe.
@@ -113,6 +123,8 @@ Tarefa {id}: {objetivo}
 Pronto quando: {criterio_de_pronto}
 Risco que motivou a revisão: {gatilho_de_risco}
 Resultado a revisar: {arquivos_alterados} e {caminho_detalhe_executor}
+Evidências no detalhe: códigos de saída dos comandos executados ou referências que sustentam
+os resultados da leitura.
 
 Orçamento: até {orcamento} chamadas de ferramenta, contadas por você; ao atingir, pare e
 devolva `parcial`. Agrupe leituras e comandos independentes num só comando ou script curto.

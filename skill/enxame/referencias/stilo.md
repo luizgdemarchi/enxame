@@ -3,8 +3,11 @@ Leia só quando existir `.stilo/state.json` subindo a partir do diretório atual
 # Enxame dentro do Stilo Code
 
 Este arquivo só vale com `.stilo/state.json` existente. O enxame nunca cria `.stilo/`, e um
-pedido para executar com o enxame não é pedido de projeto novo do Stilo. O Stilo decide o quê e quando; você só decide como paralelizar gastando pouco. Se o Stilo
-listar o `enxame` entre os companions, siga o que ele indicar; sem isso, vale o que está aqui.
+pedido para executar com o enxame não é pedido de projeto novo do Stilo. Se o Stilo listar
+o `enxame` entre os companions, siga o que ele indicar. Nos demais casos, siga esta referência.
+Com o enxame ativo, o principal planeja, define contratos, coordena os disparos e decide
+o aceite pelas evidências. Os subagentes executam entregáveis, pesquisas de execução,
+verificações e correções.
 
 **Enquanto o enxame roda** (da leitura do plano à última onda conferida), **nunca:** gravar
 `.stilo/state.json`, mudar de fase, fazer commit ou push, escrever em `.stilo/` fora de
@@ -12,10 +15,9 @@ listar o `enxame` entre os companions, siga o que ele indicar; sem isso, vale o 
 tarefa de risco alto: ela tem um revisor só.
 
 **Depois da última onda conferida e do registro fechado**, o enxame acabou e vale a
-regra do Stilo: grave você mesmo a fase seguinte em `.stilo/state.json`, sem perguntar ao
-usuário, se a fase terminou pelo critério do Stilo (no `EXECUTE`, todas as tarefas
-`concluído` e conferidas). Com tarefa `parcial` ou `bloqueado`,
-não avance a fase: relate.
+regra do Stilo. O principal grava a fase seguinte em `.stilo/state.json`, sem pedir novo
+ok, se a fase terminou pelo critério do Stilo (no `EXECUTE`, todas as tarefas `concluído`
+e conferidas). Com tarefa `parcial` ou `bloqueado`, relate a pendência e mantenha a fase.
 
 ## 1. Fase
 
@@ -32,11 +34,17 @@ Leia `phase` e `cycle` em `.stilo/state.json` (ou no bloco de estado do Stilo).
 
 ## 2. Plano
 
-Fase `PLAN`, no `docs/ciclos/<cycle>/plan.md`. Não mude `ID:`, `Especialista:`, `Files:`,
-`Depends-on:` nem `Resources:`, exceto o que os itens 1 a 3 exigem:
+Fase `PLAN`, no `docs/ciclos/<cycle>/plan.md`. Antes de escrever ou reforçar o plano,
+consulte `plano.md` e o contrato de tarefa de `orquestracao.md` na pasta `Módulos sob demanda:`
+do bloco do Stilo, quando disponível. Use `Files:` em linha própria, com uma entrada por
+arquivo (`- Modify: caminho/exato`, por exemplo), `Depends-on: nenhum` ou IDs de tarefas,
+e `Resources: nenhum` ou recursos no formato `port:`, `db:`, `dir:` ou `profile:` com valor.
+Ao reforçar o plano, preserve `ID:`, `Especialista:`, `Files:`, `Depends-on:` e `Resources:`
+válidos, salvo os ajustes dos itens 1 a 3:
 
 1. Definição de interface vira tarefa própria; quem só precisa dela depende só dela.
-2. Junte cadeias de tarefas pequenas.
+2. Aplique o corte de `SKILL.md`: justifique na ficha o vínculo concreto de escopo e
+   respeite arquivos, dependências e recursos. Sem vínculo compatível, atribua agente próprio.
 3. O validador do Stilo 0.2.0 não separa sozinho duas tarefas com o mesmo recurso: acusa
    "recurso compartilhado" e o plano fica inválido. Ponha `Depends-on` entre tarefas que
    dividem recurso.
@@ -52,24 +60,37 @@ Risco: normal|alto
 Tempo: <a>–<b> min
 ```
 
+Em `PLAN`, valide o arquivo antes de pedir aprovação, usando os passos 1 e 2 da seção
+Validador. Se o plano for inválido, corrija os erros e rode novamente antes de apresentá-lo.
+Se faltar a linha do bloco ou o script estiver ausente, aplique a regra de indisponibilidade
+do passo 5 e informe que as ondas ficaram sem validação.
+
 ## 3. Validador
 
-Fase `EXECUTE`.
+Validar o plano faz parte da coordenação do principal. Em `EXECUTE`, valide novamente e siga
+todos os passos abaixo.
 1. No bloco de estado do Stilo, pegue a pasta da linha `Módulos sob demanda:`.
 2. Rode `node "<pasta>/../scripts/validate-plan.js" "<plan.md>"` e leia as linhas
    `Onda N: T01, T02`. NÃO procure o validador com Glob nem find.
-3. Use essas ondas sem recalcular. Só divida onda maior que o limite de simultâneos do host.
+3. Use essas ondas sem recalcular. Com capacidade para disparar uma parte da onda, divida-a
+   em lotes que caibam nessa capacidade, mesmo que só haja uma vaga.
 4. `Plano inválido`: pare, mostre os erros ao usuário e volte ao `PLAN`.
 5. Sem a linha `Módulos sob demanda:` no bloco, ou validador ausente: calcule as ondas pela
    regra da skill e avise que não foram validadas.
 
 ## 4. Aprovação
 
-Se o `plan.md` aprovado já tem as 5 linhas da seção Plano, a aprovação do Stilo vale: mostre
-a tabela de ondas e tempo como informação e siga. Só peça ok de novo se algo mudou desde a
-aprovação (modelo caiu no fallback, onda dividida, tarefa nova ou cortada).
+Se o `plan.md` aprovado já tem as 5 linhas da seção Plano, a aprovação do Stilo vale. Mostre
+a tabela de ondas e tempo como informação e siga. Só peça novo ok se houver uma mudança
+concreta em relação ao plano aprovado, como trocar o modelo solicitado, dividir uma onda,
+incluir ou cortar uma tarefa ou ampliar o orçamento.
 
 ## 5. Disparo
+
+Se a ferramenta estiver ausente ou o host impedir todos os disparos, informe o impedimento,
+registre as tarefas pendentes e mantenha a fase. Enquanto houver agentes ativos, acompanhe
+os resultados e aguarde vaga para as tarefas pendentes. Delegue também correções e novas
+tentativas.
 
 Use o modelo `executor-stilo` de `prompts.md`, com detalhe em `.stilo/logs/enxame-<cycle>/`.
 Copie só esse modelo e preencha os campos; não acrescente frase de outro modelo nem regra
@@ -84,8 +105,9 @@ solicitado | aplicação confirmada | status`), uma linha por tarefa delegada, e
 
 ## 6. Progresso
 
-Ao fim de cada onda, atualize `.stilo/logs/enxame-<cycle>.md` (tabela de registro mais, por
-tarefa, onda, id, status e caminho do detalhe (`.stilo/logs/enxame-<cycle>/<id>.md`)). Na retomada,
-leia esse arquivo, confira os entregáveis marcados `concluído` e não redispare tarefa
-concluída e conferida. Não mexa em `.git/info/exclude` nem no `.gitignore`: `.stilo/logs/` é
-do Stilo.
+Ao fim de cada onda, o principal lê os artefatos e as evidências de verificação para
+decidir o aceite e atualiza `.stilo/logs/enxame-<cycle>.md` (tabela de registro mais, por
+tarefa, onda, id, status e caminho do detalhe (`.stilo/logs/enxame-<cycle>/<id>.md`)). Na
+retomada, leia esse arquivo e delegue a reconferência dos entregáveis marcados `concluído`.
+Não redispare a execução de tarefa concluída e conferida. Não mexa em `.git/info/exclude`
+nem no `.gitignore`: `.stilo/logs/` é do Stilo.

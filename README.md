@@ -1,8 +1,9 @@
 # enxame
 
 Skill para Claude Code e Codex que transforma um plano (ou um pedido grande) em ondas de
-subagentes paralelos: o maior paralelismo útil, o menor gasto e o menor tempo. Funciona para
-código, pesquisa e documentos.
+subagentes paralelos. O chat principal coordena: planeja, distribui tarefas e avalia evidências;
+os subagentes executam entregáveis, verificações e correções. Funciona para código, pesquisa e
+documentos.
 
 ## O que faz
 
@@ -15,9 +16,11 @@ código, pesquisa e documentos.
   o contexto das dependências diretas.
 - Mostra uma tabela de aprovação (tarefa, dependência, onda, executor, nível→modelo, esforço,
   orçamento, risco/revisor, tempo estimado) e **só dispara depois do seu ok**.
-- Corta tarefas pequenas demais para merecer agente, escala uma vez quando a falha é de
-  capacidade, põe revisor só em tarefa de risco alto, registra progresso e retoma de onde
-  parou.
+- Agrupa tarefas pequenas compatíveis em um subagente; sem grupo válido, atribui um subagente
+  próprio. Escala uma vez quando a falha é de capacidade, põe revisor só em tarefa de risco
+  alto, registra progresso e retoma de onde parou.
+- Se não houver ferramenta de subagentes ou os disparos estiverem bloqueados, informa o
+  impedimento e mantém as tarefas pendentes. O chat principal não assume a execução.
 
 ## Instalar
 
@@ -60,10 +63,15 @@ commit e registra o modelo de cada tarefa em `.stilo/logs/`. Regras em
 
 ## Estado
 
-Ciclo `2026-11-19-skill-multiagente` revisado (reviews 01–05 e revisão editorial em `.stilo/`).
-Critérios C1–C8 atendidos no Claude Code; no Codex, C5 (3 rodadas) e C6 nos itens
-verificáveis, porque o Codex grava o texto dos prompts de subagente criptografado.
-Pendências médias e baixas em `.stilo/review-05.md`.
+O ciclo histórico `2026-11-19-skill-multiagente` foi revisado (reviews 01–05 e revisão editorial
+em `.stilo/`). Nesse ciclo, o Claude Code atendeu aos critérios C1–C8. No Codex, foram atendidos
+C5 (3 rodadas) e os itens verificáveis de C6, porque o Codex grava o texto dos prompts de
+subagente criptografado. As pendências médias e baixas estão em `.stilo/review-05.md`.
+
+O ciclo `2026-12-03-principal-orquestrador` segue aberto, com aceite técnico pendente.
+A comparação inicial rejeitou a candidata avaliada. A coleta do reteste V06 foi concluída.
+[Comparação inicial do ciclo](evals/resultados/principal-orquestrador-comparacao.md) e
+[relatório do reteste V06](evals/resultados/principal-orquestrador-fix06.md).
 
 ## Licença
 

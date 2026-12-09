@@ -9,13 +9,13 @@ Fonte: https://learn.chatgpt.com/docs/agent-configuration/subagents.md (conferid
 - **Sempre `fork_turns: "none"`**: sem ele o subagente herda o histórico da conversa (gasta contexto e viola o prompt enxuto), e `model`/`reasoning_effort` só valem com `"none"`.
 - Omitir `model` ou `reasoning_effort` herda do pai. A lista de `model` aceita na sessão pode ser menor que o cache: use só valores que o esquema da ferramenta lista.
 - Não use esforço `ultra`: ele delega tarefas sozinho, o que foge do orçamento.
-- Disparar a onda: todas as chamadas de `spawn_agent` da onda na mesma resposta.
+- Disparar a onda: todas as chamadas de `spawn_agent` do lote atual na mesma resposta.
 - Se o esquema da sessão divergir disto, vale o esquema.
 
 ## Configuração relevante
-- Subagentes ligados por padrão (`agents.enabled = true`). Se `false`, não há subagentes: siga o passo 11 do `SKILL.md` (fallback) e avise.
+- Subagentes ligados por padrão (`agents.enabled = true`). Se `false`, não há subagentes. Se a ferramenta estiver ausente ou o host impedir todos os disparos, o principal informa o impedimento e lista as tarefas pendentes. A execução continua delegada.
 - Padrões: `agents.default_subagent_model`, `agents.default_subagent_reasoning_effort`. Override por spawn vence.
-- Limite: `agents.max_concurrent_threads_per_session` (alias legado `agents.max_threads`), exclui a thread principal. Leia em `$CODEX_HOME/config.toml` (padrão `~/.codex`) e `.codex/config.toml`; se não definido, use lotes de até 4 (a doc não diz o padrão). Se um disparo falhar por limite de threads, reduza o lote ao número que estava rodando e siga em lotes.
+- Limite: `agents.max_concurrent_threads_per_session` (alias legado `agents.max_threads`), exclui a thread principal. Leia em `$CODEX_HOME/config.toml` (padrão `~/.codex`) e `.codex/config.toml`; se não definido, use lotes de até 4 (a doc não diz o padrão). Se um disparo falhar por limite de threads, reduza o lote à capacidade observada e siga quando houver vaga. Com uma vaga, faça lotes de um.
 - Profundidade e turnos: a doc não fixa nenhum. Sem limite nativo de turnos: ponha o orçamento no prompt de cada tarefa.
 
 ## Descobrir modelos e esforços
@@ -25,7 +25,7 @@ Fonte: https://learn.chatgpt.com/docs/agent-configuration/subagents.md (conferid
 
 ## Mapear nível da tarefa
 - O nome do modelo não diz o porte. O nível vira principalmente ESFORÇO sobre o modelo da sessão: barato = `low`, médio = `medium`, forte = `high`, dentro do que o modelo aceita. Escalada sobe um degrau (`low` → `medium` → `high`).
-- Troque para modelo menor só se nome ou descrição o marcar como menor ou mais rápido (mini, nano, lite, flash, fast). Sem marca, não presuma porte.
+- Peça um modelo menor para o subagente só se nome ou descrição o marcar como menor ou mais rápido (mini, nano, lite, flash, fast). Sem marca, não presuma porte.
 
 ## Registro por tarefa
-- Anote modelo, esforço pedido e "aplicação confirmada" (sim só se o retorno ou o log mostrar o que rodou).
+- O principal anota modelo, esforço pedido e "aplicação confirmada" (sim só se o retorno ou o log mostrar o que rodou).

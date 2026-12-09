@@ -1,9 +1,9 @@
 {
   "version": 1,
   "project": "enxame",
-  "phase": "DONE",
-  "cycle": "2026-11-19-skill-multiagente",
-  "reviewRound": 5,
+  "phase": "REVIEW",
+  "cycle": "2026-12-03-principal-orquestrador",
+  "reviewRound": 7,
   "editorialReviewRound": 2,
-  "updated": "2026-11-21T04:38:10Z"
+  "updated": "2026-12-09T10:25:50Z"
 }

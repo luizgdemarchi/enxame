@@ -13,6 +13,13 @@ Transforma um plano ou um pedido em ondas de subagentes paralelos: o maior paral
 útil, o menor gasto e o menor tempo. Nada roda sem o ok do usuário. Responda no idioma do
 usuário. Siga os passos na ordem.
 
+**Divisão de papéis.** O principal mantém o contexto e o modelo da sessão, planeja,
+decompõe, define contratos no plano, escolhe modelos para os subagentes, distribui tarefas,
+acompanha dependências, decide o aceite pela leitura das evidências e comunica os resultados.
+Escreve o plano, o progresso e o estado nos momentos permitidos pelo Stilo; a validação
+do plano é coordenação. Os subagentes executam entregáveis, pesquisas de execução, testes,
+verificações e correções. O principal nunca assume essas tarefas, inclusive após falha.
+
 ## 0. Ambiente
 
 1. **Stilo Code.** Procure `.stilo/state.json` no diretório atual e subindo até a raiz. Se
@@ -23,7 +30,7 @@ usuário. Siga os passos na ordem.
 2. **Host.** Veja a ferramenta de criar subagente desta sessão:
    - `Agent` → Claude Code → leia `referencias/host-claude.md`.
    - `spawn_agent` → Codex → leia `referencias/host-codex.md`.
-   - nenhuma → não há subagentes: siga o passo 11 (fallback) e diga isso ao usuário.
+   - nenhuma → siga o passo 11 (indisponibilidade).
    Leia só a referência do seu host.
 3. **Leitura negada.** Se a leitura de uma referência for negada, diga ao usuário que libere
    a pasta da skill (ex.: "permita leitura de ~/.claude/skills/enxame"). Em projeto Stilo,
@@ -48,6 +55,7 @@ ainda não está pronta para o plano.
 T3 — criar o endpoint GET /busca
 Entregável: src/rotas/busca.js
 Pronto quando: `npm test -- busca` passa
+Verificação do subagente: `npm test -- busca`
 Depende de: T1 (interface) | T2 (pronta) | nenhuma
 Interface: buscar(termo, filtros) → Promise<Produto[]>   (só se depende de interface)
 Escreve: src/rotas/busca.js (criar)
@@ -57,7 +65,8 @@ Tamanho: P | M | G
 Classe/Nível: lógica comum com teste / médio, esforço médio
 Orçamento: 20 chamadas, retorno de 15 linhas
 Risco: normal | alto (risco: <gatilho>)
-Corte: não | sim (corte: <regra>) → principal ou agrupada com <id>
+Executor: subagente próprio | subagente do grupo <id>
+Corte: não | sim (regra: <regra>, agrupada com <id>, vínculo de escopo: <justificativa>)
 ```
 
 `Escreve` inclui os arquivos que a tarefa vai criar. Ler não entra em `Escreve`; entra em
@@ -66,26 +75,28 @@ Corte: não | sim (corte: <regra>) → principal ou agrupada com <id>
 **Dependências com tipo.** Cada dependência é `interface` (basta uma assinatura,
 formato ou esboço definido) ou `pronta` (precisa do trabalho concluído). Para cada
 `pronta`, pergunte: a tarefa poderia começar contra uma interface escrita agora? Se sim,
-vira `interface`. Quando duas ou mais tarefas dependem da interface de outra, a definição
-da interface vira tarefa própria e pequena na primeira onda:
-- se a interface cabe em até 10 linhas (assinatura, formato, campos), o principal a escreve
-  no próprio plano, dentro das fichas, e ela vai inline no prompt de cada dependente, no
-  campo `Interface:`; ela está definida no momento da aprovação, e a implementação e as
-  dependentes vão juntas para a onda 1;
-- se não cabe, é uma tarefa P na onda 1, e implementação e dependentes vão juntas na
-  onda seguinte.
+vira `interface`. Quando duas ou mais tarefas dependem da interface de outra:
+- se cabe em até 10 linhas (assinatura, formato, campos), o principal a define no plano e
+  inclui o contrato inline no campo `Interface:` das fichas e dos prompts. O contrato é
+  parte do planejamento. Definido na aprovação, libera a implementação e as dependentes
+  para a primeira onda, respeitadas as travas;
+- se não cabe, delegue a definição como tarefa P na primeira onda. A implementação e as
+  dependentes ficam liberadas quando a definição for entregue e aceita.
 Dependente de interface nunca espera a implementação.
 
 **Tamanho.** P: até 1 arquivo e até 30 linhas alteradas, ou leitura de até 5 arquivos.
 M: até 3 arquivos e até 150 linhas. G: o resto; tarefa G é dividida antes de ir para o
 plano, salvo se for indivisível (dizer por quê).
 
-**Corte.** A tarefa não ganha agente próprio se cumpre qualquer regra: *comando único* (um
-comando só, sem análise do resultado); *edição curta já lida* (até 10 linhas num arquivo
-que o principal já leu nesta sessão); *pergunta factual* (responde lendo até 2 arquivos
-conhecidos); *agrupar na cadeia* (é P, tem dependência `pronta` de outra tarefa e escreve
-os mesmos arquivos: agrupa com ela). Na ficha e na tabela: "corte: <regra>". Tarefa
-cortada fica com o principal (executor `principal`) ou agrupada com a outra.
+**Corte.** Considere agrupar *comando único* (um comando sem análise do resultado),
+*edição curta já lida* (até 10 linhas num arquivo já lido pelo principal nesta sessão),
+*pergunta factual* (até 2 arquivos conhecidos) ou *agrupar na cadeia* (tarefa P que
+depende de outra por `pronta` e escreve os mesmos arquivos). Antes de agrupar, justifique
+na ficha o vínculo concreto de escopo entre as tarefas, como editar o mesmo entregável ou
+executar etapas de uma cadeia compatível. Respeite arquivos, dependências e recursos.
+Baixo custo, prazo curto e edição breve, mesmo em arquivo já lido, não criam vínculo
+entre tarefas independentes. Registre a regra e os ids na tabela. Sem vínculo compatível,
+dê à tarefa pequena um subagente próprio. Calcule as ondas e os lotes após atribuir os executores.
 
 **Juntar cadeias.** Sequência de tarefas P com dependência `pronta` sobre os mesmos
 arquivos vira uma tarefa só. Fora do corte e dessas cadeias, não junte tarefas
@@ -118,8 +129,8 @@ alto ganha revisor (passo 9) e entra na tabela com ele.
    fica e a outra vai para a onda seguinte.
 3. A onda seguinte só começa depois que a anterior foi conferida (passo 8).
 4. Onda com mais agentes que o limite de simultâneos do host (ver referência do host) é
-   dividida em lotes de até o limite: onda 2a, 2b. Cada lote sai numa só mensagem; os lotes
-   saem em sequência, e a conferência é feita ao fim de cada lote.
+   dividida em lotes de até o limite: onda 2a, 2b. Use menos vagas se o host só liberar
+   parte delas (passo 11). Cada lote sai numa só mensagem. Confira cada lote antes do seguinte.
 5. Em projeto Stilo, as ondas vêm do validador (ver `referencias/stilo.md`).
 
 ## 5. Nível, esforço, orçamento e tempo
@@ -133,8 +144,7 @@ alto ganha revisor (passo 9) e entra na tabela com ele.
 | arquitetura, segurança, permissões, dados persistidos, incerteza alta | forte | alto |
 
 Na dúvida entre duas classes, a mais barata, porque a escalada (passo 8) sobe se falhar.
-Nunca o mesmo nível para tudo: cada tarefa tem a classe dela, escrita na ficha. Tarefa do
-principal também recebe nível, esforço e orçamento da sua classe.
+Cada tarefa delegada tem sua classe, escrita na ficha. A atribuição vale para o subagente.
 
 **Orçamento padrão.** barato: 8 chamadas, relatório de 10 linhas. médio: 20 chamadas,
 15 linhas. forte: 40 chamadas, 25 linhas. revisor: 15 chamadas, 15 linhas. O plano pode
@@ -148,11 +158,11 @@ subir um valor com motivo escrito.
 | médio | 2–4 | 4–8 | 8–15 |
 | forte | 4–8 | 8–15 | 15–30 |
 
-Tarefa feita pelo principal usa a mesma tabela. Onda = maior faixa da onda (incluindo as
-tarefas do principal); onda dividida em lotes = soma das faixas dos lotes; total = soma
-das ondas. No fallback (passo 11), total = soma das tarefas. Todo tempo é aproximado.
+Estime um grupo pela soma das faixas das tarefas que o mesmo agente executa em sequência.
+Onda ou lote = maior faixa entre seus agentes. Onda dividida = soma das faixas dos lotes.
+Total = soma das ondas. Todo tempo é aproximado.
 
-**Nível → modelo.** Não fixe nomes de modelo. Na sessão:
+**Nível → modelo do subagente.** Descubra os modelos disponíveis na sessão:
 1. Liste os modelos e esforços que o host aceita (esquema da ferramenta de subagente,
    configuração ou documentação; a referência do host diz onde olhar).
 2. Ordene por porte relativo dentro da família: menor/mais rápido < intermediário < maior.
@@ -165,37 +175,37 @@ das ondas. No fallback (passo 11), total = soma das tarefas. Todo tempo é aprox
 
 ## 6. Tabela de aprovação — e PARE
 
-Mostre exatamente este formato (troque os valores; `<alias ...>` vira o nome descoberto no
-passo 5, ou "modelo padrão do host"; o principal roda no modelo da sessão):
+Mostre este formato. Para `<alias ...>`, use o nome descoberto no passo 5 ou "modelo
+padrão do host". Liste os contratos inline do plano acima das tarefas delegadas.
 
 ```text
 Plano do enxame — busca de produtos (host: Claude Code, até 20 simultâneos)
+Contrato T1 no plano: `buscar(termo, filtros) → Promise<Produto[]>`
 
 | id | tarefa | depende de | onda | executor | nível→modelo | esforço | orçamento (chamadas/linhas) | risco/revisor | tempo |
 |---|---|---|---|---|---|---|---|---|---|
-| T1 | assinatura `buscar(termo, filtros)` escrita nas fichas | — | 1 | principal | barato→modelo da sessão | baixo | 8/10 | normal | 1–2 min |
 | T2 | implementar `buscar` em src/busca.js | T1 (interface) | 1 | agente | médio→<alias intermediário> | médio | 20/15 | normal | 4–8 min |
 | T3 | endpoint GET /busca em src/rotas/busca.js | T1 (interface) | 1 | agente | médio→<alias intermediário> | médio | 20/15 | normal | 2–4 min |
 | T4 | migração do índice de produtos | — | 1 | agente | forte→<alias maior> | alto | 40/25 | alto (risco: dados persistidos) / revisor RT4 | 8–15 min |
 | T5 | seção "Busca" no README.md | — | 1 | agente | barato→<alias menor> | baixo | 8/10 | normal | 1–2 min |
-| T6 | `TAMANHO_PAGINA` 20→50 em src/config.js (corte: edição curta já lida) | — | 1 | principal | barato→modelo da sessão | baixo | 8/10 | normal | 1–2 min |
+| T6 | `TAMANHO_PAGINA` 20→50 em src/config.js (sem grupo compatível) | — | 1 | agente | barato→<alias menor> | baixo | 8/10 | normal | 1–2 min |
 | RT4 | revisar T4 | T4 (pronta) | 2 | agente | médio→<alias intermediário> | médio | 15/15 | revisor de T4 | 2–4 min |
 
-Onda 1: 8–15 min (4 agentes + principal) · Onda 2: 2–4 min (1 agente)
+Onda 1: 8–15 min (5 agentes) · Onda 2: 2–4 min (1 agente)
 Total: 10–19 min (aproximado)
 
 Aprova? Responda "ok" ou diga o que mudar.
 ```
 
-Toda linha tem todas as colunas, inclusive as do principal (executor `principal`). Revisor
-tem linha própria. "depende de" usa `<id> (interface)`, `<id> (pronta)` ou `—`.
+Toda linha tem todas as colunas. Se houver corte, mostre os ids e a regra no grupo
+delegado. Revisor tem linha própria. "depende de" usa `<id> (interface)`, `<id> (pronta)`
+ou `—`. O id de uma interface pode vir de um contrato inline do plano.
 
 **Depois da tabela, PARE** (regra do topo). Termine a mensagem na pergunta; na mesma resposta
 não edite arquivo do plano. Só um ok explícito, dado depois de ver a tabela, libera o passo 7.
 
 As justificativas para pular este passo, e por que não valem:
-- "É pequeno, vou direto." A tabela pequena custa uma mensagem; pequeno demais para
-  tabela não é caso de enxame: faça sem a skill.
+- "É pequeno, vou direto." Tarefa pequena do enxame entra na tabela e é delegada.
 - "É urgente / custo mínimo." A tabela custa um turno; onda errada custa a onda inteira.
 - "O usuário já disse 'execute'." Pedir execução não aprova um plano que ele ainda não viu.
 - "Depois eu mostro o que fiz." Mostrar depois não é aprovação.
@@ -222,46 +232,57 @@ mostre a tabela nova e peça ok de novo.
 
 ```text
 Retorno: até <L> linhas. Orçamento: até <N> chamadas.
+Conte todas as chamadas, inclusive as recusadas e as que falharem. Reserve no teto as chamadas
+para gravar e conferir o detalhe. Se o saldo não cobrir o trabalho restante e o detalhe, pare
+e retorne parcial com a evidência disponível. Nunca faça chamada de encerramento além do teto.
 Objetivo geral: <até 5 linhas>
 Tarefa <id> — <título>. Entregável: <arquivo>. Pronto quando: <critério>.
+Execute a verificação <comando ou checklist> e traga evidência do resultado.
 Escreva só em: <Escreve>. Pode ler: <Lê>.
 Interface: <texto, se houver> · Resultado das dependências: <caminho>
 Agrupe leituras e comandos independentes numa só chamada. Não dispare subagentes.
 Grave o detalhe em <pasta de trabalho>/<id>.md.
 Termine com: status (concluído | parcial | bloqueado), arquivos alterados,
-verificação com a saída decisiva, pendências. Retorno: até <L> linhas.
+verificação com a saída decisiva e chamadas no formato usado/teto, pendências. Retorno: até <L> linhas.
 ```
 
 5. Dispare a onda inteira (ou o lote, se dividida) **numa só mensagem**: todas as chamadas
-   de subagente juntas. Em mensagens separadas elas rodam em fila.
-6. Grave no progresso (passo 10) uma linha por tarefa delegada, com status `disparada`.
+   de subagente juntas. Em mensagens separadas elas rodam em fila. Se o disparo for
+   recusado, use os slots disponíveis ou registre o impedimento (passo 11).
+6. Para cada disparo aceito, grave a tarefa no progresso (passo 10) com status `disparada`.
 7. Não encerre a resposta com agentes da onda pendentes: espere todos voltarem, confira
    (passo 8) e siga para a onda seguinte.
 
-**Enquanto a onda roda, o principal nunca edita arquivo travado por subagente em execução,
-nem refaz o trabalho de um subagente "para adiantar".** Duplicar dobra o custo, cria
-conflito no arquivo e deixa dois resultados para conferir. Se você sabe fazer a tarefa
-rápido, ela devia ter sido cortada no passo 2; mudar isso agora exige refazer a tabela e
-pedir ok. Enquanto espera, faça só as tarefas de executor `principal` daquela onda cujos
-arquivos nenhum subagente em execução escreve. Sem tarefa sua, espere os retornos.
+Enquanto a onda roda, acompanhe os retornos, as dependências e as vagas. Mantenha o
+progresso atualizado e coordene impedimentos. A execução permanece com os subagentes.
 
 ## 8. Conferência e escalada
 
 Depois de cada onda (ou lote), antes da seguinte:
 
-1. Para cada entregável, confira contra o critério de pronto: rode o comando ou teste
-   quando existir; senão, aplique o checklist do critério (pesquisa e documento: cobertura
-   do pedido e fontes citadas). "Concluído" no retorno não é conferência; tarefa sem
-   retorno do subagente não está feita. Retorno acima do limite de linhas é desvio:
-   registre-o no progresso.
+1. O subagente roda comandos e testes ou aplica o checklist (em pesquisa e documento,
+   cobertura do pedido e fontes citadas). O principal lê o entregável, o retorno e as
+   evidências e decide se o critério foi atendido. Um status `concluído` sozinho é
+   insuficiente. Antes de delegar conferência adicional, leia a evidência já recebida.
+   Se ainda faltar prova, confira se a verificação cabe no executor e no saldo de orçamento
+   aprovados. Se exigir ampliar a tabela ou o orçamento, apresente a mudança e aguarde novo
+   ok antes de disparar. Mantenha a tarefa pendente até receber a evidência necessária.
+   A conferência continua delegada. Compare o teto aprovado com a contagem de chamadas
+   disponível no host e com o total informado no retorno. Registre como desvio qualquer
+   excesso observado, indicando a fonte e preservando o teto aprovado para a execução já
+   feita. Se faltar contagem verificável, registre a limitação no progresso e em `Desvios`
+   do relato final. O total autodeclarado e a verificação do produto, por si sós, não
+   comprovam o número de chamadas. Registre também retornos acima do limite de linhas.
 2. Falhou (`parcial`, `bloqueado` ou critério não atendido)? Separe a causa:
    - **ambiente** (comando ausente, permissão, sandbox, rede, dependência, teste
-     instável): corrija ou registre. Não troque de modelo.
-   - **capacidade** (resultado errado com o ambiente íntegro): refaça a tarefa **uma vez**
-     no nível acima, com a evidência da falha no prompt.
+     instável): delegue a correção e a nova tentativa se couberem no escopo aprovado,
+     ou registre o impedimento. Mantenha o nível e o modelo.
+   - **capacidade** (resultado errado com o ambiente íntegro): delegue a nova tentativa
+     **uma vez**, no nível acima, com a evidência da falha no prompt.
 3. **Escalada.** barato → médio → forte; o esforço vai para o padrão do novo nível.
 4. Já estava no forte, ou falhou de novo depois de escalar: pare essa linha de trabalho
    (a tarefa e as que dependem dela) e reporte ao usuário. As outras linhas seguem.
+   Correções e novas tentativas respeitam as travas, o orçamento do nível e a aprovação.
 5. **Grave a conferência antes de seguir:** no progresso (passo 10), atualize a tabela de
    registro e acrescente a seção da onda com o status de cada tarefa. Sem isso gravado, não
    dispare a onda seguinte nem escreva o relato final.
@@ -301,33 +322,36 @@ Ao fim de cada onda, atualize o progresso (que começa com a tabela aprovada e a
 Plano aprovado: 2026-11-19 14:02 · host: Claude Code · (tabela aprovada e fichas)
 ## Registro (tabela acima)
 ## Onda 1 (conferida 14:15)
-- T2 concluído · conferido: `npm test -- busca` 6 ok · .enxame/2026-11-19-1402/T2.md
-- T4 parcial → escalado médio→forte · .enxame/2026-11-19-1402/T4.md
-- T6 concluído (principal)
+- T2 concluído · evidência do subagente: `npm test -- busca` 6 ok · .enxame/2026-11-19-1402/T2.md
+- T3 parcial → escalado médio→forte · .enxame/2026-11-19-1402/T3.md
+- T4 concluído · evidência da verificação em .enxame/2026-11-19-1402/T4.md
+- T6 concluído · evidência da verificação em .enxame/2026-11-19-1402/T6.md
 - desvio: T3 devolveu 19 linhas (limite 15)
 ## Onda 2 (em andamento)
 ```
 
-**Retomada.** Depois de interrupção, leia o progresso (tabela aprovada e fichas), confira
-de novo cada entregável marcado `concluído` antes de confiar nele e não redispare tarefa
-concluída e conferida. Siga da primeira onda não conferida.
+**Retomada.** Depois de interrupção, leia o progresso (tabela aprovada e fichas) e delegue
+a reconferência de cada entregável marcado `concluído`. Decida o aceite pela evidência
+atual. Preserve a execução já aceita e siga da primeira onda não conferida. Se faltar
+subagente para reconferir, mantenha a retomada pendente (passo 11).
 
-## 11. Fallback sem subagentes
+## 11. Indisponibilidade de subagentes
 
-Se o host não cria subagentes: diga isso ao usuário, mostre a tabela com executor
-`principal` em todas as linhas e total = soma das tarefas, peça ok e execute as tarefas
-em sequência, na ordem das ondas. Conferência, escalada de esforço e progresso continuam
-valendo. Sem revisor separado, o principal revisa cada tarefa de risco alto com o
-checklist do modelo `revisor` de `referencias/prompts.md` e diz isso no relato.
+Sem ferramenta de subagentes, ou se o host bloquear todos os disparos, informe o
+impedimento e mantenha as tarefas pendentes. Registre o bloqueio no progresso se a
+execução já tiver sido aprovada. Entregáveis, verificações, correções e revisões aguardam
+subagentes. Se houver agentes ativos, aguarde os retornos e reutilize as vagas liberadas.
+Com concorrência reduzida, use lotes menores, inclusive de um agente, respeitando as
+travas, a ordem das ondas e as regras de aprovação do Stilo.
 
 ## 12. Relato final
 
 Use exatamente estes rótulos, nesta ordem, com `—` quando vazio:
 
 ```text
-Concluídas: T1, T2, T3, T5, T6
+Concluídas: T2, T4, T5, T6
 Parciais: —
-Escaladas: T4 (médio→forte, concluída)
+Escaladas: T3 (médio→forte, concluída)
 Paradas: — (ou id, motivo e evidência)
 Revisões: RT4 — nenhum achado que bloqueia
 Desvios: T3 retorno acima do limite de linhas
