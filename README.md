@@ -68,10 +68,11 @@ em `.stilo/`). Nesse ciclo, o Claude Code atendeu aos critérios C1–C8. No Cod
 C5 (3 rodadas) e os itens verificáveis de C6, porque o Codex grava o texto dos prompts de
 subagente criptografado. As pendências médias e baixas estão em `.stilo/review-05.md`.
 
-O ciclo `2026-12-03-principal-orquestrador` segue aberto, com aceite técnico pendente.
-A comparação inicial rejeitou a candidata avaliada. A coleta do reteste V06 foi concluída.
-[Comparação inicial do ciclo](evals/resultados/principal-orquestrador-comparacao.md) e
-[relatório do reteste V06](evals/resultados/principal-orquestrador-fix06.md).
+O ciclo `2026-12-03-principal-orquestrador` foi encerrado em 2026-12-11 (reviews 06–08 em
+`.stilo/`). A candidata inicial foi rejeitada na [comparação](evals/resultados/principal-orquestrador-comparacao.md);
+o [reteste V06](evals/resultados/principal-orquestrador-fix06.md) validou as correções, exceto
+duas limitações aceitas: o caso E03 não comunicou o grau de confiança (decisão do usuário em
+2026-12-08) e a parada dentro do teto de chamadas não foi reobservada (`.stilo/review-08.md`).
 
 ## Licença
 
