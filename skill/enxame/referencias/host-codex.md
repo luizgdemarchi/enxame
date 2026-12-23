@@ -10,6 +10,10 @@ Fonte: https://learn.chatgpt.com/docs/agent-configuration/subagents.md (conferid
 - Omitir `model` ou `reasoning_effort` herda do pai. A lista de `model` aceita na sessão pode ser menor que o cache: use só valores que o esquema da ferramenta lista.
 - Não use esforço `ultra`: ele delega tarefas sozinho, o que foge do orçamento.
 - Disparar a onda: todas as chamadas de `spawn_agent` do lote atual na mesma resposta.
+- Os três itens seguintes vêm dos textos do programa codex-cli 0.167.0-alpha.4.1, lidos em 2026-12-23, sem execução.
+- O programa traz duas versões da ferramenta, e a sessão mostra uma. Na outra, o histórico é controlado por `fork_context` (deixe desligado), e `send_input` retoma o agente.
+- Retomar: `followup_task` dá trabalho a um agente parado; `send_message` só avisa um que está rodando e não acorda um parado.
+- Na versão com `close_agent`, o agente terminado ocupa vaga até ser fechado: feche os já conferidos.
 - Se o esquema da sessão divergir disto, vale o esquema.
 
 ## Configuração relevante
@@ -24,8 +28,9 @@ Fonte: https://learn.chatgpt.com/docs/agent-configuration/subagents.md (conferid
 - Modelo da sessão: campo `model` de `config.toml` (ex.: `gpt-6.1-terra` (exemplo datado)).
 
 ## Mapear nível da tarefa
-- O nome do modelo não diz o porte. O nível vira principalmente ESFORÇO sobre o modelo da sessão: barato = `low`, médio = `medium`, forte = `high`, dentro do que o modelo aceita. Escalada sobe um degrau (`low` → `medium` → `high`).
-- Peça um modelo menor para o subagente só se nome ou descrição o marcar como menor ou mais rápido (mini, nano, lite, flash, fast). Sem marca, não presuma porte.
+- O nome do modelo não diz o porte; o campo `description` do cache costuma dizer. Barato: o descrito como rápido e econômico para tarefas simples. Médio: o de uso diário para código. Forte: o mais capaz. Ex.: `gpt-6-luna`, `gpt-6.2-sol` e `gpt-6.3-astra` (exemplo datado). Pule os descritos como legado ou geração anterior.
+- Descrição que não deixa o porte claro: fique no modelo da sessão, e o nível vira só ESFORÇO.
+- Esforço: barato = `low`, médio = `medium`, forte = `high`, dentro do que o modelo aceita. Escalada sobe um degrau (`low` → `medium` → `high`).
 
 ## Registro por tarefa
 - O principal anota modelo, esforço pedido e "aplicação confirmada" (sim só se o retorno ou o log mostrar o que rodou).

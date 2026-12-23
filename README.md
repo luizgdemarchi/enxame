@@ -18,7 +18,9 @@ documentos.
   orçamento, risco/revisor, tempo estimado) e **só dispara depois do seu ok**.
 - Agrupa tarefas pequenas compatíveis em um subagente; sem grupo válido, atribui um subagente
   próprio. Escala uma vez quando a falha é de capacidade, põe revisor só em tarefa de risco
-  alto, registra progresso e retoma de onde parou.
+  alto, no nível da própria tarefa, registra progresso e retoma de onde parou.
+- Fora do Stilo, dispara a próxima tarefa assim que as dependências dela são conferidas, sem
+  esperar o resto da onda. Diz quando retomar o mesmo subagente e quando abrir outro.
 - Se não houver ferramenta de subagentes ou os disparos estiverem bloqueados, informa o
   impedimento e mantém as tarefas pendentes. O chat principal não assume a execução.
 

@@ -95,7 +95,7 @@ pergunte ao usuário. Não dispare subagentes.
 Tarefa {id}: {objetivo}
 Pronto quando: {criterio_de_pronto}
 Risco que motivou a revisão: {gatilho_de_risco}
-Resultado a revisar: {arquivos_alterados} e {caminho_detalhe_executor}
+Resultado a revisar: {arquivos_alterados}
 
 Procure só defeito que impeça o critério de pronto ou que concretize o risco acima.
 Estilo e preferência não são achados.
@@ -122,7 +122,7 @@ Retorno: no máximo {linhas} linhas. Não dispare subagentes.
 Tarefa {id}: {objetivo}
 Pronto quando: {criterio_de_pronto}
 Risco que motivou a revisão: {gatilho_de_risco}
-Resultado a revisar: {arquivos_alterados} e {caminho_detalhe_executor}
+Resultado a revisar: {arquivos_alterados}
 Evidências no detalhe: códigos de saída dos comandos executados ou referências que sustentam
 os resultados da leitura.
 

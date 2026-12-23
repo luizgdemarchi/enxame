@@ -127,10 +127,14 @@ alto ganha revisor (passo 9) e entra na tabela com ele.
    as dependências `pronta` estão concluídas e conferidas.
 2. Tarefas liberadas e sem conflito de trava formam a onda. Em conflito, a de menor id
    fica e a outra vai para a onda seguinte.
-3. A onda seguinte só começa depois que a anterior foi conferida (passo 8).
+3. Fora do Stilo, a onda é a ordem de saída, não uma barreira. Assim que uma tarefa é conferida
+   (passo 8) e libera outra, dispare a outra, se ela não tiver conflito de trava com nenhum
+   agente ainda ativo. Não espere o resto da onda. Quem depende por `pronta` de tarefa de risco
+   alto só é liberado depois do revisor (passo 9).
 4. Onda com mais agentes que o limite de simultâneos do host (ver referência do host) é
    dividida em lotes de até o limite: onda 2a, 2b. Use menos vagas se o host só liberar
-   parte delas (passo 11). Cada lote sai numa só mensagem. Confira cada lote antes do seguinte.
+   parte delas (passo 11). Cada lote sai numa só mensagem. Conforme as vagas abrem, dispare as
+   próximas tarefas liberadas.
 5. Em projeto Stilo, as ondas vêm do validador (ver `referencias/stilo.md`).
 
 ## 5. Nível, esforço, orçamento e tempo
@@ -143,12 +147,14 @@ alto ganha revisor (passo 9) e entra na tabela com ele.
 | lógica comum com teste, redação, síntese de pesquisa | médio | médio |
 | arquitetura, segurança, permissões, dados persistidos, incerteza alta | forte | alto |
 
-Na dúvida entre duas classes, a mais barata, porque a escalada (passo 8) sobe se falhar.
+Classifique pela parte mais arriscada da tarefa, não pelo tamanho: uma linha em autorização é
+`forte`, e toda tarefa de risco alto (passo 2) também. Nas demais, na dúvida entre duas classes,
+a mais barata, porque a escalada (passo 8) sobe se falhar.
 Cada tarefa delegada tem sua classe, escrita na ficha. A atribuição vale para o subagente.
 
 **Orçamento padrão.** barato: 8 chamadas, relatório de 10 linhas. médio: 20 chamadas,
-15 linhas. forte: 40 chamadas, 25 linhas. revisor: 15 chamadas, 15 linhas. O plano pode
-subir um valor com motivo escrito.
+15 linhas. forte: 40 chamadas, 25 linhas. revisor: 15 chamadas, 15 linhas,
+em qualquer nível. O plano pode subir um valor com motivo escrito.
 
 **Tempo, em minutos, faixa.**
 
@@ -160,7 +166,7 @@ subir um valor com motivo escrito.
 
 Estime um grupo pela soma das faixas das tarefas que o mesmo agente executa em sequência.
 Onda ou lote = maior faixa entre seus agentes. Onda dividida = soma das faixas dos lotes.
-Total = soma das ondas. Todo tempo é aproximado.
+Total = soma das ondas; o disparo antecipado (passo 4) só o reduz. Todo tempo é aproximado.
 
 **Nível → modelo do subagente.** Descubra os modelos disponíveis na sessão:
 1. Liste os modelos e esforços que o host aceita (esquema da ferramenta de subagente,
@@ -179,7 +185,7 @@ Mostre este formato. Para `<alias ...>`, use o nome descoberto no passo 5 ou "mo
 padrão do host". Liste os contratos inline do plano acima das tarefas delegadas.
 
 ```text
-Plano do enxame — busca de produtos (host: Claude Code, até 20 simultâneos)
+Plano do enxame — busca de produtos (host: Claude Code, até <limite do host> simultâneos)
 Contrato T1 no plano: `buscar(termo, filtros) → Promise<Produto[]>`
 
 | id | tarefa | depende de | onda | executor | nível→modelo | esforço | orçamento (chamadas/linhas) | risco/revisor | tempo |
@@ -189,10 +195,10 @@ Contrato T1 no plano: `buscar(termo, filtros) → Promise<Produto[]>`
 | T4 | migração do índice de produtos | — | 1 | agente | forte→<alias maior> | alto | 40/25 | alto (risco: dados persistidos) / revisor RT4 | 8–15 min |
 | T5 | seção "Busca" no README.md | — | 1 | agente | barato→<alias menor> | baixo | 8/10 | normal | 1–2 min |
 | T6 | `TAMANHO_PAGINA` 20→50 em src/config.js (sem grupo compatível) | — | 1 | agente | barato→<alias menor> | baixo | 8/10 | normal | 1–2 min |
-| RT4 | revisar T4 | T4 (pronta) | 2 | agente | médio→<alias intermediário> | médio | 15/15 | revisor de T4 | 2–4 min |
+| RT4 | revisar T4 | T4 (pronta) | 2 | agente | forte→<alias maior> | alto | 15/15 | revisor de T4 | 4–8 min |
 
-Onda 1: 8–15 min (5 agentes) · Onda 2: 2–4 min (1 agente)
-Total: 10–19 min (aproximado)
+Onda 1: 8–15 min (5 agentes) · Onda 2: 4–8 min (1 agente)
+Total: 12–23 min (aproximado)
 
 Aprova? Responda "ok" ou diga o que mudar.
 ```
@@ -249,16 +255,17 @@ verificação com a saída decisiva e chamadas no formato usado/teto, pendência
 5. Dispare a onda inteira (ou o lote, se dividida) **numa só mensagem**: todas as chamadas
    de subagente juntas. Em mensagens separadas elas rodam em fila. Se o disparo for
    recusado, use os slots disponíveis ou registre o impedimento (passo 11).
-6. Para cada disparo aceito, grave a tarefa no progresso (passo 10) com status `disparada`.
-7. Não encerre a resposta com agentes da onda pendentes: espere todos voltarem, confira
-   (passo 8) e siga para a onda seguinte.
+6. Para cada disparo aceito, em todas as ondas, grave a linha da tarefa no registro (passo 10)
+   com o agente e o status `disparada`. O revisor também tem linha.
+7. Não encerre o trabalho com agentes pendentes: espere cada retorno, confira (passo 8) e
+   dispare o que ele liberou. Como esperar depende do host (ver a referência dele).
 
 Enquanto a onda roda, acompanhe os retornos, as dependências e as vagas. Mantenha o
 progresso atualizado e coordene impedimentos. A execução permanece com os subagentes.
 
 ## 8. Conferência e escalada
 
-Depois de cada onda (ou lote), antes da seguinte:
+A cada retorno, antes de liberar quem depende da tarefa:
 
 1. O subagente roda comandos e testes ou aplica o checklist (em pesquisa e documento,
    cobertura do pedido e fontes citadas). O principal lê o entregável, o retorno e as
@@ -283,18 +290,32 @@ Depois de cada onda (ou lote), antes da seguinte:
 4. Já estava no forte, ou falhou de novo depois de escalar: pare essa linha de trabalho
    (a tarefa e as que dependem dela) e reporte ao usuário. As outras linhas seguem.
    Correções e novas tentativas respeitam as travas, o orçamento do nível e a aprovação.
-5. **Grave a conferência antes de seguir:** no progresso (passo 10), atualize a tabela de
-   registro e acrescente a seção da onda com o status de cada tarefa. Sem isso gravado, não
-   dispare a onda seguinte nem escreva o relato final.
+5. **Grave a conferência antes de seguir:** no progresso (passo 10), troque `disparada` pelo
+   status conferido na linha da tarefa e registre-a na seção da onda. Sem isso gravado, não
+   dispare quem depende dela nem escreva o relato final.
+6. **Mesmo agente ou outro?** Retomar um agente reaproveita o que ele já leu, mas cobra o
+   histórico dele a cada chamada, e ele segue no mesmo modelo.
+
+   | Situação | Faça |
+   |---|---|
+   | Completar ou corrigir a própria tarefa, inclusive falha de ambiente | Retome o mesmo agente |
+   | Falha de capacidade | Abra outro, no nível acima |
+   | Tarefa de outro assunto | Abra outro, mesmo com contexto livre no primeiro |
+   | Terminou com cerca de 100 mil tokens ou mais, ou teve o contexto compactado | Abra outro |
+
+   O agente novo recebe no prompt o que o anterior decidiu, fez e deixou pendente. Sem contagem
+   de tokens no host, vale o resto da tabela.
 
 ## 9. Revisor (só risco alto)
 
 Tarefa de risco alto (passo 2), depois de concluída e conferida, ganha um revisor separado,
 sem o contexto do executor: recebe só a ficha, o critério de pronto e o resultado (modelo
 `revisor` de `referencias/prompts.md`) e devolve achados no formato de retorno curto. O
-revisor é sempre nível médio, esforço médio, tamanho P, com o orçamento de revisor. Tarefa
-de risco normal não tem revisor. Achado que bloqueia volta ao executor uma vez; depois
-segue o passo 8. Em projeto Stilo, é um revisor só, não um do Stilo e outro do enxame.
+revisor usa o nível e o esforço da tarefa revisada (`forte`, alto), porque julga o mesmo
+risco que definiu esse nível. É tamanho P, com o orçamento de revisor, e não recebe o relato
+nem o detalhe do executor. Quem depende da tarefa espera a revisão. Tarefa de risco normal
+não tem revisor. Achado que bloqueia volta ao executor uma vez; depois segue o passo 8. Em
+projeto Stilo, é um revisor só, não um do Stilo e outro do enxame.
 
 ## 10. Progresso e retomada
 
@@ -310,12 +331,12 @@ Tarefas dependentes recebem o caminho do detalhe, não o conteúdo.
 no disparo e atualizada na conferência. "Aplicação confirmada" é `sim` se o host confirmou o
 modelo, `não` se o host forçou outro e, sem informação, "não informada pela ferramenta".
 ```text
-| id | classificação | modelo solicitado | esforço solicitado | aplicação confirmada | status |
-|---|---|---|---|---|---|
-| T2 | lógica comum | <alias intermediário> | médio | não informada pela ferramenta | concluído |
+| id | agente | classificação | modelo solicitado | esforço solicitado | aplicação confirmada | status |
+|---|---|---|---|---|---|---|
+| T2 | <id ou nome no host> | lógica comum | <alias intermediário> | médio | não informada pela ferramenta | concluído |
 ```
 
-Ao fim de cada onda, atualize o progresso (que começa com a tabela aprovada e as fichas):
+A cada conferência, atualize o progresso (que começa com a tabela aprovada e as fichas):
 
 ```text
 # enxame — busca de produtos
@@ -332,8 +353,10 @@ Plano aprovado: 2026-11-19 14:02 · host: Claude Code · (tabela aprovada e fich
 
 **Retomada.** Depois de interrupção, leia o progresso (tabela aprovada e fichas) e delegue
 a reconferência de cada entregável marcado `concluído`. Decida o aceite pela evidência
-atual. Preserve a execução já aceita e siga da primeira onda não conferida. Se faltar
-subagente para reconferir, mantenha a retomada pendente (passo 11).
+atual. Preserve a execução já aceita. Tarefa ainda `disparada` pode ter um agente ativo, e dois
+agentes no mesmo arquivo perdem trabalho. Só a redispare se o host mostrar que ele terminou ou
+se a sessão que o abriu foi encerrada; na dúvida, pergunte ao usuário. Depois, siga das tarefas
+liberadas. Se faltar subagente para reconferir, mantenha a retomada pendente (passo 11).
 
 ## 11. Indisponibilidade de subagentes
 
@@ -343,6 +366,9 @@ execução já tiver sido aprovada. Entregáveis, verificações, correções e 
 subagentes. Se houver agentes ativos, aguarde os retornos e reutilize as vagas liberadas.
 Com concorrência reduzida, use lotes menores, inclusive de um agente, respeitando as
 travas, a ordem das ondas e as regras de aprovação do Stilo.
+
+Subagentes gastam a mesma cota de uso da conversa. Se o host avisar que o limite está perto,
+reduza a largura da onda, deixe o progresso em dia e avise o usuário.
 
 ## 12. Relato final
 
@@ -355,7 +381,7 @@ Escaladas: T3 (médio→forte, concluída)
 Paradas: — (ou id, motivo e evidência)
 Revisões: RT4 — nenhum achado que bloqueia
 Desvios: T3 retorno acima do limite de linhas
-Tempo: estimado 10–19 min; real ~16 min (se souber)
+Tempo: estimado 12–23 min; real ~18 min (se souber)
 Detalhes: .enxame/2026-11-19-1402/progresso.md
 ```
 
