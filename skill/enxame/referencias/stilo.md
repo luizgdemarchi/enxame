@@ -42,7 +42,9 @@ e `Resources: nenhum` ou recursos no formato `port:`, `db:`, `dir:` ou `profile:
 Ao reforçar o plano, preserve `ID:`, `Especialista:`, `Files:`, `Depends-on:` e `Resources:`
 válidos, salvo os ajustes dos itens 1 a 3:
 
-1. Definição de interface vira tarefa própria; quem só precisa dela depende só dela.
+1. Definição de interface vira tarefa própria; quem só precisa dela depende só dela. Interface de
+   até 10 linhas pode ficar escrita no plano, fora das tarefas, com o nome em negrito (**C1**).
+   Não use título `###`: o validador o lê como tarefa e invalida o plano.
 2. Aplique o corte de `SKILL.md`: justifique na ficha o vínculo concreto de escopo e
    respeite arquivos, dependências e recursos. Sem vínculo compatível, atribua agente próprio.
 3. O validador do Stilo 0.2.0 não separa sozinho duas tarefas com o mesmo recurso: acusa
@@ -72,8 +74,9 @@ todos os passos abaixo.
 1. No bloco de estado do Stilo, pegue a pasta da linha `Módulos sob demanda:`.
 2. Rode `node "<pasta>/../scripts/validate-plan.js" "<plan.md>"` e leia as linhas
    `Onda N: T01, T02`. NÃO procure o validador com Glob nem find.
-3. Use essas ondas sem recalcular. Com capacidade para disparar uma parte da onda, divida-a
-   em lotes que caibam nessa capacidade, mesmo que só haja uma vaga.
+3. Use essas ondas sem recalcular e sem o disparo antecipado do passo 4 do `SKILL.md`: o Stilo
+   só despacha em paralelo dentro de uma onda. Com capacidade para disparar uma parte da onda,
+   divida-a em lotes que caibam nessa capacidade, mesmo que só haja uma vaga.
 4. `Plano inválido`: pare, mostre os erros ao usuário e volte ao `PLAN`.
 5. Sem a linha `Módulos sob demanda:` no bloco, ou validador ausente: calcule as ondas pela
    regra da skill e avise que não foram validadas.
@@ -98,8 +101,8 @@ geral. O hook do Stilo já injeta, e o prompt **não** repete: "não faça commi
 "edite só os arquivos atribuídos" (nem "não toque: demais arquivos"), "não pergunte ao
 usuário", o formato do relato e "saída longa vai para `.stilo/logs/`". Esse texto repetido
 conta no orçamento de contexto. Tarefa `Risco: alto` ganha, depois de concluída, um
-revisor (modelo `revisor-stilo`). O registro de modelo que o Stilo pede é a tabela de
-registro do passo 10 do `SKILL.md` (`id | classificação | modelo solicitado | esforço
+revisor (modelo `revisor-stilo`), e quem depende dela espera a revisão. O registro de modelo
+que o Stilo pede é a tabela de registro do passo 10 do `SKILL.md` (`id | agente | classificação | modelo solicitado | esforço
 solicitado | aplicação confirmada | status`), uma linha por tarefa delegada, em
 `.stilo/logs/enxame-<cycle>.md`; classificação pelas classes de `orquestracao.md`.
 

@@ -2,7 +2,7 @@ Leia só no Claude Code.
 
 # Host: Claude Code
 
-Fonte: https://code.claude.com/docs/en/sub-agents (conferida em 2026-11-19).
+Fonte: https://code.claude.com/docs/en/sub-agents (conferida em 2026-12-23).
 
 ## Disparar subagente
 - Use a ferramenta `Agent`. Por chamada, passe:
@@ -17,8 +17,13 @@ Fonte: https://code.claude.com/docs/en/sub-agents (conferida em 2026-11-19).
 - Mapeie nível da tarefa para alias pela ordem de porte e use `effort` para ajuste fino.
 
 ## Limites
-- Simultâneos: padrão 20 por sessão (`CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`, inteiro positivo, v2.1.217+). Acima disso a chamada falha com `Concurrent subagent limit reached` e o erro manda não repetir. Divida a onda em lotes de no máximo o limite; retomar subagente já terminado também ocupa vaga.
+- Simultâneos: padrão 64 por sessão, ou 32 com 4 GB de memória ou menos; antes da v2.1.349 podia ser 20 (`CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`, inteiro positivo, v2.1.217+). Acima disso a chamada falha com `Concurrent subagent limit reached` e o erro manda não repetir. Divida a onda em lotes de no máximo o limite; retomar subagente já terminado também ocupa vaga.
 - Profundidade: padrão 3 camadas abaixo da conversa principal (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`; `1` desliga o aninhamento). Subagente da onda não deve disparar outros.
+
+## Esperar, retomar e `/clear`
+- O subagente roda em segundo plano por padrão, e o retorno chega como aviso num turno posterior. Em sessão interativa, encerrar o turno para esperar o aviso é o normal: diga o que está pendente e não relate resultado que ainda não chegou. Em `claude -p`, siga o passo 7 à risca: não termine a resposta com agentes pendentes.
+- Para retomar um agente que terminou, use `SendMessage` com o id ou o nome dele. O aviso de término traz os tokens usados; use-os na tabela do passo 8.
+- `/clear` não para o subagente em segundo plano: ele continua, e o término chega à conversa nova (observado na v2.1.357). O de primeiro plano é encerrado. Antes de um `/clear`, deixe o registro em dia, com o id de cada agente ativo.
 
 ## Orçamento por tarefa
 - `maxTurns` só existe em agente definido em arquivo (`.claude/agents/*.md`) ou em `--agents` JSON; NÃO é parâmetro da ferramenta `Agent`. A skill não instala agente definido, então `maxTurns` não se aplica: o orçamento (chamadas de ferramenta e linhas do retorno) vai no prompt de cada tarefa.

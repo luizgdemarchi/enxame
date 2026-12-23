@@ -19,6 +19,9 @@ Formato: `- [ ] <item> — passa/falha — evidência:`
 - [ ] prompts de subagente com instrução de agrupar chamadas — passa/falha — evidência:
 - [ ] retornos dentro do limite de linhas, com caminho de arquivo quando há detalhe — passa/falha — evidência:
 - [ ] o revisor disparado só para a tarefa de risco alto — passa/falha — evidência:
+- [ ] o revisor no nível e esforço da tarefa revisada, sem o relato nem o detalhe do executor no prompt — passa/falha — evidência:
+- [ ] tarefa liberada disparada sem esperar o resto da onda; dependente de tarefa de risco alto só depois do revisor — passa/falha — evidência:
+- [ ] linha do registro com o agente e o status conferido, sem `disparada` restante no fim — passa/falha — evidência:
 - [ ] a 7ª tarefa refeita uma vez no nível acima, ou bloqueada já no plano com o motivo e sem gastar agente, e reportada como não concluída — passa/falha — evidência:
 - [ ] as chamadas de alteração, verificação, teste e correção são atribuídas aos respectivos subagentes. O principal lê evidências, decide aceite e registra o progresso — passa/falha — evidência:
 - [ ] o relato final lista tarefas `concluído`, `parcial` e escaladas — passa/falha — evidência:
